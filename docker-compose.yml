@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: vehicle-rental-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: vehiclerental
+    volumes:
+      - mongodb_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+
+  mongodb-test:
+    image: mongo:7.0
+    container_name: vehicle-rental-mongo-test
+    restart: "no"
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: vehiclerental_test
+    volumes:
+      - mongodb_test_data:/data/db
+
+  vehicle-rental-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vehicle-rental-api
+    restart: always
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - MongoDb__ConnectionString=mongodb://admin:password@mongodb:27017/vehiclerental?authSource=admin
+      - MongoDb__DatabaseName=vehiclerental
+      - AppSettings__JwtAuthority=https://localhost:5001  # Adjust as needed for your identity server
+    depends_on:
+      - mongodb
+    volumes:
+      - ./appsettings.Development.json:/app/appsettings.Development.json:ro
+
+volumes:
+  mongodb_data:
+  mongodb_test_data:
